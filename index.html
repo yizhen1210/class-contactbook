@@ -281,9 +281,9 @@
             .items .txt .br-v { display: inline; }
             .items .txt .br-open { margin-top: -0.32em; }
             .items .txt .br-close { margin-bottom: -0.32em; }
-            .items .txt .tcy { display: inline-block; writing-mode: horizontal-tb; text-orientation: mixed; font-size: 1em; line-height: 1.05; letter-spacing: 0; margin: 0.04em 0; text-align: center; white-space: nowrap; }
+            .items .txt .tcy { display: inline-block; writing-mode: horizontal-tb; text-orientation: mixed; font-size: 1em; line-height: 1; letter-spacing: 0; margin: 0; text-align: center; white-space: nowrap; }
             .items .txt .pg-pre { font-size: 0.78em; line-height: 1.05; margin-right: 0.04em; position: relative; top: -0.12em; }
-            .items .txt .tcy-pg { display: inline-flex; flex-direction: row; align-items: baseline; writing-mode: horizontal-tb; text-orientation: mixed; font-size: 1em; line-height: 1.05; letter-spacing: 0; margin: 0.04em 0; white-space: nowrap; }
+            .items .txt .tcy-pg { display: inline-flex; flex-direction: row; align-items: baseline; writing-mode: horizontal-tb; text-orientation: mixed; font-size: 1em; line-height: 1.05; letter-spacing: 0; margin: 0; white-space: nowrap; }
             .items .txt .tcy-pg .pg-pre { flex: none; }
             .items .txt .tcy-pg .pg-nums { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; }
             .items .txt .tcy-pg .pg-tilde { display: inline-block; writing-mode: vertical-rl; text-orientation: mixed; line-height: 1; margin: 0.04em 0; }
@@ -504,7 +504,7 @@
         function pTxt(a,b,withCount=true){ const pg=pageRangeText(a,b,withCount); return pg ? ("p."+pg) : ""; }
         function rangeTxt(a,b){ a=sTrim(a); b=sTrim(b); return a ? (a+(b?("～"+b):"")) : ""; }
         const SUBJ_ABBR = {chi:"國", mat:"數", sci:"自", soc:"社", eng:"英", etc:"其"};
-        function hwText(e){ const pre=(e.subj==="etc")?"":SUBJ_ABBR[e.subj]; let t=pre+sTrim(e.name); const L=sTrim(e.lesson); if(L)t+=" L"+L; const pg=pTxt(e.pStart,e.pEnd,e.subj!=="chi"); if(pg)t+=" "+pg; return t; }
+        function hwText(e){ const pre=(e.subj==="etc")?"":SUBJ_ABBR[e.subj]; let t=pre+sTrim(e.name); const L=sTrim(e.lesson); if(L)t+="L"+L; const pg=pTxt(e.pStart,e.pEnd,e.subj!=="chi"); if(pg)t+=pg; return t; }
         function chiText(){
             const out=[], c=chiPresets;
             if(c.p1.on && sTrim(c.p1.L)){ let t="讀L"+sTrim(c.p1.L)+"課文＋"+(c.p1.opt||"甲")+"本"; const pg=pTxt(c.p1.a,c.p1.b,false); if(pg) t+=pg; out.push(t); }
@@ -566,7 +566,8 @@
         }
         function normalizeItemText(s){
             return String(s)
-                .replace(/(簽[國數]習)\s+(p\.\d)/gi, '$1$2')
+                .replace(/([^\x00-\x7F]|\d)\s+(L\d)/gi, '$1$2')
+                .replace(/([^\x00-\x7F]|\d)\s+(p\.\d)/gi, '$1$2')
                 .replace(/((?:考|期中考|期末考)\S+)\s+(L\d)/gi, '$1$2');
         }
         function formatItemHTML(s){
