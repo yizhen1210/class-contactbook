@@ -90,6 +90,7 @@
         .wkwrap { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; }
         .wd { color: #fff; font-weight: bold; -webkit-text-stroke: 0.5px #fff; }
         .date-stamp { margin-left: auto; color: var(--chalk-dim); font-size: 16px; }
+        .board-stamp { display: none; }
 
         /* 聯絡事項 */
         .items { list-style: none; margin: 0; padding: 8px 2px 0; }
@@ -165,7 +166,8 @@
         .hidden { display: none !important; }
         body:not(.ready) #className,
         body:not(.ready) #dateRow,
-        body:not(.ready) #itemList { visibility: hidden; }
+        body:not(.ready) #itemList,
+        body:not(.ready) #boardStamp { visibility: hidden; }
         .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,14,11,.6); z-index: 1100; padding: 20px; }
         .modal.show { display: flex; }
         .modal-box { background: #fff; color: #3f514a; border-radius: 16px; padding: 22px 22px 16px; max-width: 360px; width: 100%; box-shadow: 0 20px 55px rgba(0,0,0,.4); border-top: 4px solid var(--wood); }
@@ -251,6 +253,58 @@
             .modal-content { padding: 26px 22px; width: min(420px, 88vw); }
             .modal-title { font-size: min(1.3em, calc((88vw - 56px) / 15)); margin-bottom: 18px; white-space: nowrap; }
         }
+
+        /* ===== 橫向螢幕：傳統直式書寫（由右至左、由上而下） ===== */
+        @media (orientation: landscape) {
+            .frame { --pad: 56px; }
+            .board-scroll { width: 100%; overflow-x: auto; display: flex; flex: 1 0 auto; padding: 18px 0 12px; }
+            .board-body { margin-left: auto; display: flex; flex-direction: row-reverse; align-items: flex-start; flex: none; gap: 22px; }
+            .board-stamp { display: block; text-align: left; color: var(--chalk-dim); font-size: 15px; padding: 4px 2px 6px; }
+            .board-stamp:empty { display: none; }
+
+            .date-row { display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap; justify-content: flex-start; gap: 0; padding: 0 0 0 22px; border-left: 1px solid rgba(244,241,232,0.22); flex: none; font-size: 32px; }
+            .date-row .date-stamp { display: none; }
+            .dateline { display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 0.2em; }
+            .date-row .num { font-size: 0.88em; line-height: 1.05; white-space: nowrap; letter-spacing: -0.02em; }
+            .wkwrap { display: flex; flex-direction: column; align-items: center; gap: 0.16em; margin-left: 0; margin-top: 0.14em; }
+            .tag.wk { writing-mode: vertical-rl; text-orientation: upright; width: 1.5em; height: auto; padding: 0.22em 0; justify-content: center; line-height: 1.05; letter-spacing: 0.05em; }
+            .wd { line-height: 1.1; }
+
+            .items { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 18px; padding: 0; margin: 0; }
+            .items li { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 4px; flex: none; }
+            .items li.empty-note { writing-mode: horizontal-tb; padding: 40px 24px; align-self: center; }
+            .items .circle { width: 46px; height: 46px; font-size: 26px; }
+            .items .txt { writing-mode: vertical-rl; text-orientation: mixed; font-size: 29px; line-height: 1.25; letter-spacing: 0.06em; white-space: nowrap; }
+            .items .txt .tcy { display: inline-block; writing-mode: horizontal-tb; text-orientation: mixed; font-size: 0.9em; line-height: 1.05; letter-spacing: 0; margin: 0.06em 0; text-align: center; white-space: nowrap; }
+            .items .txt .tcy.tcy-3 { font-size: 0.78em; letter-spacing: -0.02em; }
+            .items .txt .tcy.tcy-sm { font-size: 0.68em; letter-spacing: -0.03em; }
+        }
+        @media (orientation: landscape) and (min-width: 1280px) {
+            .frame { max-width: 1200px; }
+            .date-row { font-size: 36px; }
+            .items .circle { width: 50px; height: 50px; font-size: 28px; }
+            .items .txt { font-size: 32px; }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            .frame { --pad: 20px; border-left-width: 12px; border-right-width: 12px; }
+            .board-body { gap: 14px; }
+            .date-row { font-size: 22px; padding-left: 14px; }
+            .items { gap: 12px; }
+            .items li { gap: 8px; padding: 0 2px; }
+            .items .circle { width: 34px; height: 34px; font-size: 20px; }
+            .items .txt { font-size: 22px; }
+        }
+        @media (orientation: landscape) {
+            .cast-mode .frame { --pad: 4vw; max-width: none; height: 100vh; min-height: 100vh; padding: 5vh var(--pad) 0; }
+            .cast-mode .board-scroll { overflow: hidden; align-items: center; padding: 0; }
+            .cast-mode .board-body { margin: 0 auto; gap: calc(var(--castItem, 54px) * 0.5); }
+            .cast-mode .date-row { font-size: calc(var(--castItem, 54px) * 0.92); padding: 0 0 0 calc(var(--castItem, 54px) * 0.45); gap: 0; }
+            .cast-mode .items { padding: 0; gap: calc(var(--castItem, 54px) * 0.42); }
+            .cast-mode .items li { padding: 0 calc(var(--castItem, 54px) * 0.06); gap: calc(var(--castItem, 54px) * 0.32); }
+            .cast-mode .items .circle { width: calc(var(--castItem, 54px) * 1.35); height: calc(var(--castItem, 54px) * 1.35); font-size: calc(var(--castItem, 54px) * 0.88); }
+            .cast-mode .items .txt { font-size: var(--castItem, 54px); }
+            .cast-mode .board-stamp { font-size: max(14px, calc(var(--castItem, 54px) * 0.34)); }
+        }
     </style>
 </head>
 <body>
@@ -294,11 +348,16 @@
         </div>
     </div>
 
-    <!-- 日期 -->
-    <div class="date-row" id="dateRow"></div>
+    <div class="board-scroll" id="boardScroll">
+      <div class="board-body" id="boardBody">
+        <!-- 日期 -->
+        <div class="date-row" id="dateRow"></div>
 
-    <!-- 今日聯絡事項 -->
-    <ul class="items" id="itemList"></ul>
+        <!-- 今日聯絡事項 -->
+        <ul class="items" id="itemList"></ul>
+      </div>
+    </div>
+    <div class="board-stamp" id="boardStamp"></div>
 
     <div class="chalk-tray"></div>
   </div>
@@ -485,6 +544,23 @@
         }
         function rocParts(){ const n=new Date(); return {y:n.getFullYear()-1911,m:n.getMonth()+1,d:n.getDate(),w:WEEKDAYS[n.getDay()]}; }
         function esc(s){ return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+        function formatItemHTML(s){
+            const re = /([A-Za-z]{1,2}\.?\d+(?:-\d+)?|\d+(?:[-:\/]\d+)*|[A-Za-z]+)/g;
+            let out = '', last = 0, m;
+            while((m = re.exec(s)) !== null){
+                if(m.index > last) out += esc(s.slice(last, m.index));
+                const tok = m[0];
+                if(/^[A-Za-z]{3,}$/.test(tok)){
+                    out += esc(tok);
+                } else {
+                    const cls = tok.length >= 4 ? 'tcy tcy-sm' : (tok.length === 3 ? 'tcy tcy-3' : 'tcy');
+                    out += `<span class="${cls}">${esc(tok)}</span>`;
+                }
+                last = m.index + tok.length;
+            }
+            if(last < s.length) out += esc(s.slice(last));
+            return out;
+        }
 
         function renderPublished(pub){
             const dp = (pub && pub.date) ? pub.date : rocParts();
@@ -493,10 +569,11 @@
                 + `<span class="num">${dp.d}</span><span class="tag d">日</span>`
                 + `<span class="wkwrap"><span class="tag wk">星期</span><span class="wd">${dp.w}</span></span></span>`
                 + ((pub && pub.label) ? `<span class="date-stamp">更新於 ${esc(pub.label)}</span>` : '');
+            $('boardStamp').textContent = (pub && pub.label) ? ('更新於 ' + pub.label) : '';
 
             const items = (pub && pub.items) ? pub.items : [];
             if(!items.length){ $('itemList').innerHTML = `<li class="empty-note">今天還沒有發布聯絡簿</li>`; }
-            else { $('itemList').innerHTML = items.map((t,i)=> { const hl=(t.indexOf('簽名')>=0||t.indexOf('訂簽')>=0||t.indexOf('簽')===0)?' hl':''; return `<li><span class="circle">${i+1}</span><span class="txt${hl}">${esc(t)}</span></li>`; }).join(''); }
+            else { $('itemList').innerHTML = items.map((t,i)=> { const hl=(t.indexOf('簽名')>=0||t.indexOf('訂簽')>=0||t.indexOf('簽')===0)?' hl':''; return `<li><span class="circle">${i+1}</span><span class="txt${hl}">${formatItemHTML(t)}</span></li>`; }).join(''); }
             requestAnimationFrame(fitCast);
         }
 
@@ -843,6 +920,7 @@
         $('logoutBtn').onclick = ()=> signOut(auth);
 
         // 投影模式:按鈕或網址 #cast 切換;Esc 離開。藏掉編輯區與按鈕、字級放大、全螢幕置中。
+        const landscapeMQ = window.matchMedia('(orientation: landscape)');
         function fitCast(){
             const html=document.documentElement;
             if(!html.classList.contains('cast-mode')) return;
@@ -851,6 +929,22 @@
             const tray=document.querySelector('.chalk-tray');
             const frame=document.querySelector('.frame');
             if(!dr || !ul || !frame) return;
+            if(landscapeMQ.matches){
+                const bodyEl=$('boardBody'), stamp=$('boardStamp');
+                if(!bodyEl) return;
+                const cs=getComputedStyle(frame);
+                const availW=frame.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0);
+                const availH=window.innerHeight - (parseFloat(cs.paddingTop)||0) - (tray?tray.offsetHeight:0) - (stamp?stamp.offsetHeight:0) - 24;
+                let size=140;
+                html.style.setProperty('--castItem', size+'px');
+                for(let i=0;i<60;i++){
+                    const needH=Math.max(dr.offsetHeight, ul.offsetHeight);
+                    const needW=bodyEl.scrollWidth;
+                    if((needH <= availH && needW <= availW) || size<=20) break;
+                    size-=2; html.style.setProperty('--castItem', size+'px');
+                }
+                return;
+            }
             const realN=Math.max(ul.querySelectorAll('li').length, 1);
             const refN=Math.max(realN, 7);   // always size as if there were at least 7 rows
             let size=240;   // 上限拉高,大屏可等比例放大;放不下才往下縮
@@ -872,6 +966,8 @@
         $('castExit').onclick = ()=> setCast(false);
         document.addEventListener('keydown', e=>{ if(e.key==='Escape') setCast(false); });
         window.addEventListener('resize', ()=> requestAnimationFrame(fitCast));
+        if(landscapeMQ.addEventListener) landscapeMQ.addEventListener('change', ()=> requestAnimationFrame(fitCast));
+        else if(landscapeMQ.addListener) landscapeMQ.addListener(()=> requestAnimationFrame(fitCast));
         if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=> requestAnimationFrame(fitCast));
         if(location.hash==='#cast') setCast(true);
     </script>
