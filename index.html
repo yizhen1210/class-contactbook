@@ -307,16 +307,17 @@
             .items .txt { font-size: 22px; }
         }
         @media (orientation: landscape) {
-            .cast-mode .frame { --pad: 24px; max-width: none; height: 100vh; min-height: 100vh; padding: 5vh var(--pad) 0; position: relative; }
+            .cast-mode .frame { --pad: 24px; max-width: none; height: 100vh; height: 100dvh; min-height: 100vh; padding: 4vh var(--pad) 0; position: relative; }
             .cast-mode .board-scroll { overflow-x: auto; overflow-y: hidden; align-items: flex-start; padding: 0; flex: 1 1 auto; }
             .cast-mode .board-body { margin-left: auto; margin-right: 0; gap: calc(var(--castItem, 54px) * 0.35); }
-            .cast-mode .date-row { font-size: var(--castDate, 54px); padding: 0 0 0 calc(var(--castDate, 54px) * 0.34); gap: 0; }
+            .cast-mode .date-row { font-size: var(--castDate, 7vh); padding: 0 0 0 calc(var(--castDate, 7vh) * 0.34); gap: 0; }
+            .cast-mode .dateline { gap: 0.15em; }
             .cast-mode .items { padding: 0; gap: calc(var(--castItem, 54px) * 0.25); }
             .cast-mode .items li:not(.empty-note) { width: calc(var(--castItem, 54px) * 2.15); padding: 0; gap: calc(var(--castItem, 54px) * 0.32); }
             .cast-mode .items li.wrapped { width: auto; min-width: calc(var(--castItem, 54px) * 2.15); align-items: flex-end; padding: 0 calc(var(--castItem, 54px) * 0.325); }
             .cast-mode .items .circle { width: calc(var(--castItem, 54px) * 1.35); height: calc(var(--castItem, 54px) * 1.35); font-size: calc(var(--castItem, 54px) * 0.88); }
             .cast-mode .items li.wrapped .circle { margin-right: calc(var(--castItem, 54px) * 0.075); }
-            .cast-mode .items .txt { font-size: var(--castItem, 54px); line-height: 1.5; display: block; white-space: normal; max-height: var(--castTxtH, none); }
+            .cast-mode .items .txt { font-size: var(--castItem, 6vh); line-height: 1.5; display: block; white-space: normal; max-height: var(--castTxtH, none); }
             .cast-mode .board-stamp { position: absolute; left: var(--pad); bottom: 28px; padding: 0; font-size: max(13px, calc(var(--castItem, 54px) * 0.28)); pointer-events: none; }
             .cast-mode .cast-exit { left: 22px; right: auto; }
         }
@@ -608,6 +609,7 @@
             if(!items.length){ $('itemList').innerHTML = `<li class="empty-note">今天還沒有發布聯絡簿</li>`; }
             else { $('itemList').innerHTML = items.map((raw,i)=> { const t=normalizeItemText(raw); const hl=(t.indexOf('簽名')>=0||t.indexOf('訂簽')>=0||t.indexOf('簽')===0)?' hl':''; return `<li><span class="circle">${i+1}</span><span class="txt${hl}">${formatItemHTML(t)}</span></li>`; }).join(''); }
             requestAnimationFrame(fitCast);
+            if(document.documentElement.classList.contains('cast-mode')) setTimeout(fitCast, 120);
         }
 
         const IC_UNDO = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9"/></svg>`;
@@ -955,6 +957,8 @@
         // 投影模式:按鈕或網址 #cast 切換;Esc 離開。藏掉編輯區與按鈕、字級放大、全螢幕置中。
         const landscapeMQ = window.matchMedia('(orientation: landscape)');
         function clearCastWrap(){
+            const dr=$('dateRow');
+            if(dr) dr.style.fontSize='';
             const ul=$('itemList');
             if(!ul) return;
             ul.querySelectorAll('li').forEach(li=>{
@@ -972,30 +976,34 @@
             const tray=document.querySelector('.chalk-tray');
             const frame=document.querySelector('.frame');
             if(!dr || !ul || !frame) return;
+            clearCastWrap();
             if(landscapeMQ.matches){
+                const frameH=frame.clientHeight || window.innerHeight;
                 const topPad=parseFloat(getComputedStyle(frame).paddingTop)||0;
                 const trayH=tray?tray.offsetHeight:0;
-                const targetH=Math.max(200, window.innerHeight - trayH - topPad*2);
+                const targetH=Math.max(200, frameH - trayH - topPad*2);
 
-                let dSize=Math.max(24, Math.round(targetH / 11));
-                html.style.setProperty('--castDate', dSize+'px');
-                if(dr.offsetHeight > 0){
-                    dSize=Math.max(24, Math.min(220, Math.floor(dSize * (targetH / dr.offsetHeight))));
-                    html.style.setProperty('--castDate', dSize+'px');
-                }
-                while(dr.offsetHeight < targetH && dSize < 220){
-                    dSize+=1; html.style.setProperty('--castDate', dSize+'px');
-                    if(dr.offsetHeight > targetH){ dSize-=1; html.style.setProperty('--castDate', dSize+'px'); break; }
-                }
-                while(dr.offsetHeight > targetH && dSize > 24){
-                    dSize-=1; html.style.setProperty('--castDate', dSize+'px');
+                if(dr.children.length > 0){
+                    let lo=24, hi=360, best=24;
+                    while(lo <= hi){
+                        const mid=(lo+hi)>>1;
+                        dr.style.fontSize=mid+'px';
+                        html.style.setProperty('--castDate', mid+'px');
+                        if(dr.getBoundingClientRect().height <= targetH){
+                            best=mid;
+                            lo=mid+1;
+                        } else {
+                            hi=mid-1;
+                        }
+                    }
+                    dr.style.fontSize=best+'px';
+                    html.style.setProperty('--castDate', best+'px');
                 }
 
-                const size=Math.max(24, Math.min(120, Math.floor(targetH / 14)));
+                const size=Math.max(24, Math.min(300, Math.floor(targetH / 14)));
                 html.style.setProperty('--castItem', size+'px');
                 const availTxtH=Math.max(120, Math.floor(targetH - size*1.35 - size*0.32));
                 html.style.setProperty('--castTxtH', availTxtH+'px');
-                clearCastWrap();
                 ul.querySelectorAll('li:not(.empty-note)').forEach(li=>{
                     const txt=li.querySelector('.txt');
                     if(!txt) return;
@@ -1013,7 +1021,6 @@
                 });
                 return;
             }
-            clearCastWrap();
             html.style.removeProperty('--castTxtH');
             html.style.removeProperty('--castDate');
             const realN=Math.max(ul.querySelectorAll('li').length, 1);
@@ -1042,6 +1049,17 @@
         $('castExit').onclick = ()=> setCast(false);
         document.addEventListener('keydown', e=>{ if(e.key==='Escape') setCast(false); });
         window.addEventListener('resize', ()=> requestAnimationFrame(fitCast));
+        document.addEventListener('fullscreenchange', ()=> requestAnimationFrame(fitCast));
+        if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=> requestAnimationFrame(fitCast));
+        if(window.ResizeObserver){
+            let lastW=0, lastH=0;
+            new ResizeObserver(entries=>{
+                const r=entries[0] && entries[0].contentRect;
+                if(!r) return;
+                const w=Math.round(r.width), h=Math.round(r.height);
+                if(w!==lastW || h!==lastH){ lastW=w; lastH=h; requestAnimationFrame(fitCast); }
+            }).observe(document.querySelector('.frame'));
+        }
         if(landscapeMQ.addEventListener) landscapeMQ.addEventListener('change', ()=> requestAnimationFrame(fitCast));
         else if(landscapeMQ.addListener) landscapeMQ.addListener(()=> requestAnimationFrame(fitCast));
         if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=> requestAnimationFrame(fitCast));
