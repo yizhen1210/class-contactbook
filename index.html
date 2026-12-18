@@ -308,13 +308,15 @@
         }
         @media (orientation: landscape) {
             .cast-mode .frame { --pad: 24px; max-width: none; height: 100vh; min-height: 100vh; padding: 5vh var(--pad) 0; }
-            .cast-mode .board-scroll { overflow: hidden; align-items: center; padding: 0; }
+            .cast-mode .board-scroll { overflow-x: auto; overflow-y: hidden; align-items: flex-start; padding: 0; }
             .cast-mode .board-body { margin-left: auto; margin-right: 0; gap: calc(var(--castItem, 54px) * 0.35); }
             .cast-mode .date-row { font-size: calc(var(--castItem, 54px) * 0.92); padding: 0 0 0 calc(var(--castItem, 54px) * 0.38); gap: 0; }
             .cast-mode .items { padding: 0; gap: calc(var(--castItem, 54px) * 0.25); }
             .cast-mode .items li:not(.empty-note) { width: calc(var(--castItem, 54px) * 2.15); padding: 0; gap: calc(var(--castItem, 54px) * 0.32); }
+            .cast-mode .items li.wrapped { width: auto; min-width: calc(var(--castItem, 54px) * 2.15); align-items: flex-end; padding: 0 calc(var(--castItem, 54px) * 0.325); }
             .cast-mode .items .circle { width: calc(var(--castItem, 54px) * 1.35); height: calc(var(--castItem, 54px) * 1.35); font-size: calc(var(--castItem, 54px) * 0.88); }
-            .cast-mode .items .txt { font-size: var(--castItem, 54px); }
+            .cast-mode .items li.wrapped .circle { margin-right: calc(var(--castItem, 54px) * 0.075); }
+            .cast-mode .items .txt { font-size: var(--castItem, 54px); line-height: 1.5; display: block; white-space: normal; max-height: var(--castTxtH, none); }
             .cast-mode .board-stamp { font-size: max(14px, calc(var(--castItem, 54px) * 0.34)); }
             .cast-mode .cast-exit { left: 22px; right: auto; }
         }
@@ -952,6 +954,16 @@
 
         // 投影模式:按鈕或網址 #cast 切換;Esc 離開。藏掉編輯區與按鈕、字級放大、全螢幕置中。
         const landscapeMQ = window.matchMedia('(orientation: landscape)');
+        function clearCastWrap(){
+            const ul=$('itemList');
+            if(!ul) return;
+            ul.querySelectorAll('li').forEach(li=>{
+                li.classList.remove('wrapped');
+                li.style.width='';
+                const txt=li.querySelector('.txt');
+                if(txt){ txt.style.height=''; txt.style.maxHeight=''; txt.style.whiteSpace=''; }
+            });
+        }
         function fitCast(){
             const html=document.documentElement;
             if(!html.classList.contains('cast-mode')) return;
@@ -961,21 +973,37 @@
             const frame=document.querySelector('.frame');
             if(!dr || !ul || !frame) return;
             if(landscapeMQ.matches){
-                const bodyEl=$('boardBody'), stamp=$('boardStamp');
-                if(!bodyEl) return;
+                const stamp=$('boardStamp');
                 const cs=getComputedStyle(frame);
-                const availW=frame.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0);
-                const availH=window.innerHeight - (parseFloat(cs.paddingTop)||0) - (tray?tray.offsetHeight:0) - (stamp?stamp.offsetHeight:0) - 24;
-                let size=140;
+                const availH=Math.max(200, window.innerHeight - (parseFloat(cs.paddingTop)||0) - (tray?tray.offsetHeight:0) - (stamp?stamp.offsetHeight:0) - 24);
+                let size=Math.max(24, Math.min(120, Math.floor(availH / 14)));
                 html.style.setProperty('--castItem', size+'px');
-                for(let i=0;i<60;i++){
-                    const needH=Math.max(dr.offsetHeight, ul.offsetHeight);
-                    const needW=bodyEl.scrollWidth;
-                    if((needH <= availH && needW <= availW) || size<=20) break;
-                    size-=2; html.style.setProperty('--castItem', size+'px');
+                while(dr.offsetHeight > availH && size > 24){
+                    size-=2;
+                    html.style.setProperty('--castItem', size+'px');
                 }
+                const availTxtH=Math.max(120, Math.floor(availH - size*1.35 - size*0.32));
+                html.style.setProperty('--castTxtH', availTxtH+'px');
+                clearCastWrap();
+                ul.querySelectorAll('li:not(.empty-note)').forEach(li=>{
+                    const txt=li.querySelector('.txt');
+                    if(!txt) return;
+                    txt.style.maxHeight='none';
+                    txt.style.whiteSpace='nowrap';
+                    const naturalH=txt.offsetHeight;
+                    txt.style.maxHeight='';
+                    txt.style.whiteSpace='';
+                    if(naturalH > availTxtH){
+                        li.classList.add('wrapped');
+                        txt.style.height=availTxtH+'px';
+                        const w=Math.max(txt.offsetWidth, txt.scrollWidth);
+                        if(w > 0) li.style.width=Math.ceil(w + size*0.65)+'px';
+                    }
+                });
                 return;
             }
+            clearCastWrap();
+            html.style.removeProperty('--castTxtH');
             const realN=Math.max(ul.querySelectorAll('li').length, 1);
             const refN=Math.max(realN, 7);   // always size as if there were at least 7 rows
             let size=240;   // 上限拉高,大屏可等比例放大;放不下才往下縮
@@ -991,7 +1019,11 @@
         function setCast(on){
             document.documentElement.classList.toggle('cast-mode', on);
             if(on){ if(location.hash!=='#cast') history.replaceState(null,'','#cast'); requestAnimationFrame(fitCast); setTimeout(fitCast,350); }
-            else if(location.hash==='#cast'){ history.replaceState(null,'',location.pathname+location.search); }
+            else {
+                clearCastWrap();
+                document.documentElement.style.removeProperty('--castTxtH');
+                if(location.hash==='#cast') history.replaceState(null,'',location.pathname+location.search);
+            }
         }
         $('castBtn').onclick = ()=> setCast(true);
         $('castExit').onclick = ()=> setCast(false);
