@@ -307,17 +307,17 @@
             .items .txt { font-size: 22px; }
         }
         @media (orientation: landscape) {
-            .cast-mode .frame { --pad: 24px; max-width: none; height: 100vh; min-height: 100vh; padding: 5vh var(--pad) 0; }
-            .cast-mode .board-scroll { overflow-x: auto; overflow-y: hidden; align-items: flex-start; padding: 0; }
+            .cast-mode .frame { --pad: 24px; max-width: none; height: 100vh; min-height: 100vh; padding: 5vh var(--pad) 0; position: relative; }
+            .cast-mode .board-scroll { overflow-x: auto; overflow-y: hidden; align-items: flex-start; padding: 0; flex: 1 1 auto; }
             .cast-mode .board-body { margin-left: auto; margin-right: 0; gap: calc(var(--castItem, 54px) * 0.35); }
-            .cast-mode .date-row { font-size: calc(var(--castItem, 54px) * 0.92); padding: 0 0 0 calc(var(--castItem, 54px) * 0.38); gap: 0; }
+            .cast-mode .date-row { font-size: var(--castDate, 54px); padding: 0 0 0 calc(var(--castDate, 54px) * 0.34); gap: 0; }
             .cast-mode .items { padding: 0; gap: calc(var(--castItem, 54px) * 0.25); }
             .cast-mode .items li:not(.empty-note) { width: calc(var(--castItem, 54px) * 2.15); padding: 0; gap: calc(var(--castItem, 54px) * 0.32); }
             .cast-mode .items li.wrapped { width: auto; min-width: calc(var(--castItem, 54px) * 2.15); align-items: flex-end; padding: 0 calc(var(--castItem, 54px) * 0.325); }
             .cast-mode .items .circle { width: calc(var(--castItem, 54px) * 1.35); height: calc(var(--castItem, 54px) * 1.35); font-size: calc(var(--castItem, 54px) * 0.88); }
             .cast-mode .items li.wrapped .circle { margin-right: calc(var(--castItem, 54px) * 0.075); }
             .cast-mode .items .txt { font-size: var(--castItem, 54px); line-height: 1.5; display: block; white-space: normal; max-height: var(--castTxtH, none); }
-            .cast-mode .board-stamp { font-size: max(14px, calc(var(--castItem, 54px) * 0.34)); }
+            .cast-mode .board-stamp { position: absolute; left: var(--pad); bottom: 28px; padding: 0; font-size: max(13px, calc(var(--castItem, 54px) * 0.28)); pointer-events: none; }
             .cast-mode .cast-exit { left: 22px; right: auto; }
         }
     </style>
@@ -973,16 +973,27 @@
             const frame=document.querySelector('.frame');
             if(!dr || !ul || !frame) return;
             if(landscapeMQ.matches){
-                const stamp=$('boardStamp');
-                const cs=getComputedStyle(frame);
-                const availH=Math.max(200, window.innerHeight - (parseFloat(cs.paddingTop)||0) - (tray?tray.offsetHeight:0) - (stamp?stamp.offsetHeight:0) - 24);
-                let size=Math.max(24, Math.min(120, Math.floor(availH / 14)));
-                html.style.setProperty('--castItem', size+'px');
-                while(dr.offsetHeight > availH && size > 24){
-                    size-=2;
-                    html.style.setProperty('--castItem', size+'px');
+                const topPad=parseFloat(getComputedStyle(frame).paddingTop)||0;
+                const trayH=tray?tray.offsetHeight:0;
+                const targetH=Math.max(200, window.innerHeight - trayH - topPad*2);
+
+                let dSize=Math.max(24, Math.round(targetH / 11));
+                html.style.setProperty('--castDate', dSize+'px');
+                if(dr.offsetHeight > 0){
+                    dSize=Math.max(24, Math.min(220, Math.floor(dSize * (targetH / dr.offsetHeight))));
+                    html.style.setProperty('--castDate', dSize+'px');
                 }
-                const availTxtH=Math.max(120, Math.floor(availH - size*1.35 - size*0.32));
+                while(dr.offsetHeight < targetH && dSize < 220){
+                    dSize+=1; html.style.setProperty('--castDate', dSize+'px');
+                    if(dr.offsetHeight > targetH){ dSize-=1; html.style.setProperty('--castDate', dSize+'px'); break; }
+                }
+                while(dr.offsetHeight > targetH && dSize > 24){
+                    dSize-=1; html.style.setProperty('--castDate', dSize+'px');
+                }
+
+                const size=Math.max(24, Math.min(120, Math.floor(targetH / 14)));
+                html.style.setProperty('--castItem', size+'px');
+                const availTxtH=Math.max(120, Math.floor(targetH - size*1.35 - size*0.32));
                 html.style.setProperty('--castTxtH', availTxtH+'px');
                 clearCastWrap();
                 ul.querySelectorAll('li:not(.empty-note)').forEach(li=>{
@@ -1004,6 +1015,7 @@
             }
             clearCastWrap();
             html.style.removeProperty('--castTxtH');
+            html.style.removeProperty('--castDate');
             const realN=Math.max(ul.querySelectorAll('li').length, 1);
             const refN=Math.max(realN, 7);   // always size as if there were at least 7 rows
             let size=240;   // 上限拉高,大屏可等比例放大;放不下才往下縮
@@ -1022,6 +1034,7 @@
             else {
                 clearCastWrap();
                 document.documentElement.style.removeProperty('--castTxtH');
+                document.documentElement.style.removeProperty('--castDate');
                 if(location.hash==='#cast') history.replaceState(null,'',location.pathname+location.search);
             }
         }
